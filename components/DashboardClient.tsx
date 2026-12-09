@@ -22,11 +22,11 @@ import type { FeedRow, CohortRow } from "@/lib/bigquery";
 
 function fmtMonth(iso: string) {
   const d = new Date(iso);
-  return d.toLocaleDateString("es-ES", { month: "short", year: "2-digit" });
+  return d.toLocaleDateString("en-GB", { month: "short", year: "2-digit" });
 }
 
 function fmtNOK(n: number) {
-  return new Intl.NumberFormat("nb-NO", {
+  return new Intl.NumberFormat("en-GB", {
     maximumFractionDigits: 0,
   }).format(n) + " NOK";
 }
@@ -46,11 +46,11 @@ export default function DashboardClient() {
   useEffect(() => {
     Promise.all([
       fetch("/api/feed").then((r) => {
-        if (!r.ok) throw new Error("Error cargando feed");
+        if (!r.ok) throw new Error("Error loading feed data");
         return r.json();
       }),
       fetch("/api/cohorts").then((r) => {
-        if (!r.ok) throw new Error("Error cargando cohorts");
+        if (!r.ok) throw new Error("Error loading cohort data");
         return r.json();
       }),
     ])
@@ -65,8 +65,8 @@ export default function DashboardClient() {
     () =>
       (feed ?? []).map((r) => ({
         month: fmtMonth(r.month),
-        "Noruega": r.dtc_no ?? 0,
-        "Suecia": r.dtc_se ?? 0,
+        "Norway": r.dtc_no ?? 0,
+        "Sweden": r.dtc_se ?? 0,
       })),
     [feed]
   );
@@ -75,8 +75,19 @@ export default function DashboardClient() {
     () =>
       (feed ?? []).map((r) => ({
         month: fmtMonth(r.month),
-        "Ingreso suscripción": r.sub_rev ?? 0,
+        "Subscription revenue": r.sub_rev ?? 0,
       })),
+    [feed]
+  );
+
+  const adSpendData = useMemo(
+    () =>
+      (feed ?? [])
+        .filter((r) => r.paid !== null)
+        .map((r) => ({
+          month: fmtMonth(r.month),
+          "Ad spend": r.paid ?? 0,
+        })),
     [feed]
   );
 
@@ -86,8 +97,8 @@ export default function DashboardClient() {
         .filter((r) => r.s_new !== null)
         .map((r) => ({
           month: fmtMonth(r.month),
-          "Altas": (r.s_new ?? 0) + (r.s_react ?? 0),
-          "Bajas": -(r.s_churn ?? 0),
+          "New + reactivated": (r.s_new ?? 0) + (r.s_react ?? 0),
+          "Churned": -(r.s_churn ?? 0),
         })),
     [feed]
   );
@@ -98,7 +109,7 @@ export default function DashboardClient() {
         .filter((r) => r.s_end !== null)
         .map((r) => ({
           month: fmtMonth(r.month),
-          "Suscriptores activos": r.s_end ?? 0,
+          "Active subscribers": r.s_end ?? 0,
         })),
     [feed]
   );
@@ -122,6 +133,17 @@ export default function DashboardClient() {
     });
   }, [cohorts]);
 
+  const cohortRevenueData = useMemo(
+    () =>
+      (cohorts ?? []).map((c) => ({
+        cohort: fmtMonth(c.cohort_month),
+        "Revenue thru M2": c.rev_m0_2 ?? undefined,
+        "Revenue thru M5": c.rev_m0_5 ?? undefined,
+        "Revenue thru M11": c.rev_m0_11 ?? undefined,
+      })),
+    [cohorts]
+  );
+
   const kpis = useMemo(() => {
     if (!feed || feed.length === 0) return null;
     // The current and sometimes prior month are still "in progress" (subscriber
@@ -137,6 +159,8 @@ export default function DashboardClient() {
       prevTotalRev && prevTotalRev !== 0
         ? ((totalRev - prevTotalRev) / prevTotalRev) * 100
         : null;
+    const cac =
+      last.paid !== null && last.newc_shop ? Math.round(last.paid / last.newc_shop) : null;
     return {
       month: fmtMonth(last.month),
       totalRev,
@@ -144,6 +168,7 @@ export default function DashboardClient() {
       activeSubs: last.s_end,
       newCustomers: last.newc_shop,
       netSubs: last.s_new !== null ? (last.s_new + (last.s_react ?? 0) - (last.s_churn ?? 0)) : null,
+      cac,
     };
   }, [feed]);
 
@@ -158,7 +183,7 @@ export default function DashboardClient() {
   if (!feed || !cohorts) {
     return (
       <div className="min-h-screen flex items-center justify-center text-[var(--text-secondary)]">
-        Cargando datos…
+        Loading data…
       </div>
     );
   }
@@ -172,51 +197,55 @@ export default function DashboardClient() {
           Aarja Health — Scorecard
         </h1>
         <p className="text-sm text-[var(--text-secondary)] mt-1">
-          Datos en vivo desde BigQuery (scorecard.feed / scorecard.cohorts)
+          Live data from BigQuery (scorecard.feed / scorecard.cohorts)
         </p>
       </header>
 
       {kpis && (
         <>
         <p className="text-xs text-[var(--text-secondary)] mb-3">
-          KPIs del último mes cerrado: {kpis.month}
+          KPIs for the latest closed month: {kpis.month}
         </p>
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 mb-8">
+        <div className="grid grid-cols-2 md:grid-cols-5 gap-4 mb-8">
           <StatTile
-            label="Ingresos tienda"
+            label="Store Revenue"
             value={fmtCompactNOK(kpis.totalRev)}
             delta={
               kpis.revDelta !== null
                 ? {
-                    value: `${kpis.revDelta >= 0 ? "+" : ""}${kpis.revDelta.toFixed(1)}% vs mes anterior`,
+                    value: `${kpis.revDelta >= 0 ? "+" : ""}${kpis.revDelta.toFixed(1)}% vs prior month`,
                     good: kpis.revDelta >= 0,
                   }
                 : null
             }
           />
           <StatTile
-            label="Suscriptores activos"
-            value={kpis.activeSubs !== null ? kpis.activeSubs.toLocaleString("nb-NO") : "—"}
+            label="Active Subscribers"
+            value={kpis.activeSubs !== null ? kpis.activeSubs.toLocaleString("en-GB") : "—"}
           />
           <StatTile
-            label="Clientes nuevos (tienda)"
-            value={kpis.newCustomers !== null ? kpis.newCustomers.toLocaleString("nb-NO") : "—"}
+            label="New Customers (Store)"
+            value={kpis.newCustomers !== null ? kpis.newCustomers.toLocaleString("en-GB") : "—"}
           />
           <StatTile
-            label="Flujo neto suscriptores"
+            label="Net Subscriber Flow"
             value={kpis.netSubs !== null ? `${kpis.netSubs >= 0 ? "+" : ""}${kpis.netSubs}` : "—"}
             delta={
               kpis.netSubs !== null
-                ? { value: kpis.netSubs >= 0 ? "Crecimiento neto" : "Pérdida neta", good: kpis.netSubs >= 0 }
+                ? { value: kpis.netSubs >= 0 ? "Net growth" : "Net loss", good: kpis.netSubs >= 0 }
                 : null
             }
+          />
+          <StatTile
+            label="CAC (Store)"
+            value={kpis.cac !== null ? fmtNOK(kpis.cac) : "—"}
           />
         </div>
         </>
       )}
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
-        <ChartCard title="Ingresos de tienda por país" subtitle="DTC Noruega vs Suecia, NOK/mes">
+        <ChartCard title="Store Revenue by Country" subtitle="DTC Norway vs Sweden, NOK/month">
           <ResponsiveContainer width="100%" height={260}>
             <AreaChart data={revenueData}>
               <CartesianGrid vertical={false} stroke="var(--gridline)" />
@@ -231,7 +260,7 @@ export default function DashboardClient() {
               <Tooltip content={<ChartTooltip />} />
               <Area
                 type="monotone"
-                dataKey="Noruega"
+                dataKey="Norway"
                 stackId="rev"
                 stroke="var(--series-1)"
                 fill="var(--series-1)"
@@ -240,7 +269,7 @@ export default function DashboardClient() {
               />
               <Area
                 type="monotone"
-                dataKey="Suecia"
+                dataKey="Sweden"
                 stackId="rev"
                 stroke="var(--series-2)"
                 fill="var(--series-2)"
@@ -251,7 +280,7 @@ export default function DashboardClient() {
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="Ingreso por suscripción" subtitle="NOK/mes">
+        <ChartCard title="Subscription Revenue" subtitle="NOK/month">
           <ResponsiveContainer width="100%" height={260}>
             <LineChart data={subRevData}>
               <CartesianGrid vertical={false} stroke="var(--gridline)" />
@@ -266,7 +295,7 @@ export default function DashboardClient() {
               <Tooltip content={<ChartTooltip />} />
               <Line
                 type="monotone"
-                dataKey="Ingreso suscripción"
+                dataKey="Subscription revenue"
                 stroke="var(--series-3)"
                 strokeWidth={2}
                 dot={false}
@@ -278,7 +307,7 @@ export default function DashboardClient() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
-        <ChartCard title="Flujo de suscriptores" subtitle="Altas (nuevas + reactivadas) vs bajas, por mes">
+        <ChartCard title="Subscriber Flow" subtitle="New + reactivated vs churned, per month">
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={flowData}>
               <CartesianGrid vertical={false} stroke="var(--gridline)" />
@@ -286,13 +315,13 @@ export default function DashboardClient() {
               <YAxis tick={axisStyle} axisLine={false} tickLine={false} width={50} />
               <ReferenceLine y={0} stroke="var(--baseline)" />
               <Tooltip content={<ChartTooltip />} />
-              <Bar dataKey="Altas" fill="var(--status-good)" radius={[4, 4, 0, 0]} />
-              <Bar dataKey="Bajas" fill="var(--status-critical)" radius={[0, 0, 4, 4]} />
+              <Bar dataKey="New + reactivated" fill="var(--status-good)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="Churned" fill="var(--status-critical)" radius={[0, 0, 4, 4]} />
             </BarChart>
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="Suscriptores activos" subtitle="Total al cierre de cada mes">
+        <ChartCard title="Active Subscribers" subtitle="Total at the close of each month">
           <ResponsiveContainer width="100%" height={260}>
             <LineChart data={activeSubsData}>
               <CartesianGrid vertical={false} stroke="var(--gridline)" />
@@ -301,7 +330,7 @@ export default function DashboardClient() {
               <Tooltip content={<ChartTooltip />} />
               <Line
                 type="monotone"
-                dataKey="Suscriptores activos"
+                dataKey="Active subscribers"
                 stroke="var(--series-1)"
                 strokeWidth={2}
                 dot={false}
@@ -312,15 +341,55 @@ export default function DashboardClient() {
         </ChartCard>
       </div>
 
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+        <ChartCard title="Ad Spend" subtitle="Meta + Google Ads, NOK/month (closed months only)">
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={adSpendData}>
+              <CartesianGrid vertical={false} stroke="var(--gridline)" />
+              <XAxis dataKey="month" tick={axisStyle} axisLine={{ stroke: "var(--baseline)" }} tickLine={false} />
+              <YAxis
+                tick={axisStyle}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(v) => fmtCompactNOK(v)}
+                width={70}
+              />
+              <Tooltip content={<ChartTooltip />} />
+              <Bar dataKey="Ad spend" fill="var(--series-5)" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
+        <ChartCard title="Cohort Revenue" subtitle="Cumulative revenue per cohort, NOK (thru month 2 / 5 / 11)">
+          <ResponsiveContainer width="100%" height={260}>
+            <LineChart data={cohortRevenueData}>
+              <CartesianGrid vertical={false} stroke="var(--gridline)" />
+              <XAxis dataKey="cohort" tick={axisStyle} axisLine={{ stroke: "var(--baseline)" }} tickLine={false} />
+              <YAxis
+                tick={axisStyle}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(v) => fmtCompactNOK(v)}
+                width={70}
+              />
+              <Tooltip content={<ChartTooltip />} />
+              <Line type="monotone" dataKey="Revenue thru M2" stroke="var(--series-1)" strokeWidth={2} dot={false} connectNulls />
+              <Line type="monotone" dataKey="Revenue thru M5" stroke="var(--series-2)" strokeWidth={2} dot={false} connectNulls />
+              <Line type="monotone" dataKey="Revenue thru M11" stroke="var(--series-3)" strokeWidth={2} dot={false} connectNulls />
+            </LineChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </div>
+
       <ChartCard
-        title="Retención de cohortes"
-        subtitle="% de clientes nuevos que siguen activos en M1 / M3 / M6 / M12 (promedio entre cohortes con datos)"
+        title="Cohort Retention"
+        subtitle="% of new customers still active at M1 / M3 / M6 / M12 (averaged across cohorts with data)"
         right={
           <button
             onClick={() => setShowCohortTable((s) => !s)}
             className="text-xs text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2"
           >
-            {showCohortTable ? "Ver gráfico" : "Ver tabla"}
+            {showCohortTable ? "View chart" : "View table"}
           </button>
         }
       >
@@ -337,7 +406,7 @@ export default function DashboardClient() {
                 width={50}
               />
               <Tooltip content={<ChartTooltip />} />
-              <Bar dataKey="retention" name="Retención (%)" fill="var(--series-1)" radius={[4, 4, 0, 0]} />
+              <Bar dataKey="retention" name="Retention (%)" fill="var(--series-1)" radius={[4, 4, 0, 0]} />
             </BarChart>
           </ResponsiveContainer>
         ) : (
@@ -345,12 +414,15 @@ export default function DashboardClient() {
             <table className="w-full text-xs text-left">
               <thead>
                 <tr className="text-[var(--text-secondary)] border-b border-white/10">
-                  <th className="py-2 pr-4">Cohorte</th>
-                  <th className="py-2 pr-4">Clientes nuevos</th>
-                  <th className="py-2 pr-4">Activos M1</th>
-                  <th className="py-2 pr-4">Activos M3</th>
-                  <th className="py-2 pr-4">Activos M6</th>
-                  <th className="py-2 pr-4">Activos M12</th>
+                  <th className="py-2 pr-4">Cohort</th>
+                  <th className="py-2 pr-4">New Customers</th>
+                  <th className="py-2 pr-4">Active M1</th>
+                  <th className="py-2 pr-4">Active M3</th>
+                  <th className="py-2 pr-4">Active M6</th>
+                  <th className="py-2 pr-4">Active M12</th>
+                  <th className="py-2 pr-4">Revenue thru M2</th>
+                  <th className="py-2 pr-4">Revenue thru M5</th>
+                  <th className="py-2 pr-4">Revenue thru M11</th>
                 </tr>
               </thead>
               <tbody>
@@ -364,6 +436,9 @@ export default function DashboardClient() {
                     <td className="py-2 pr-4">{c.active_m3 ?? "—"}</td>
                     <td className="py-2 pr-4">{c.active_m6 ?? "—"}</td>
                     <td className="py-2 pr-4">{c.active_m12 ?? "—"}</td>
+                    <td className="py-2 pr-4">{c.rev_m0_2 !== null ? fmtNOK(c.rev_m0_2) : "—"}</td>
+                    <td className="py-2 pr-4">{c.rev_m0_5 !== null ? fmtNOK(c.rev_m0_5) : "—"}</td>
+                    <td className="py-2 pr-4">{c.rev_m0_11 !== null ? fmtNOK(c.rev_m0_11) : "—"}</td>
                   </tr>
                 ))}
               </tbody>

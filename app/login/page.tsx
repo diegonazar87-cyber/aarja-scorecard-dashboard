@@ -25,7 +25,7 @@ function LoginForm() {
       router.refresh();
     } else {
       const body = await res.json().catch(() => ({}));
-      setError(body.error || "Error al iniciar sesión");
+      setError(body.error || "Login error");
     }
   }
 
@@ -36,11 +36,11 @@ function LoginForm() {
         className="w-full max-w-sm rounded-xl border border-white/10 bg-[#191919] p-8 shadow-xl"
       >
         <h1 className="text-lg font-semibold text-[#efefef] mb-1">Aarja Scorecard</h1>
-        <p className="text-sm text-[#9c9c9c] mb-6">Acceso interno</p>
+        <p className="text-sm text-[#9c9c9c] mb-6">Internal access</p>
         <input
           type="password"
           autoFocus
-          placeholder="Contraseña"
+          placeholder="Password"
           value={password}
           onChange={(e) => setPassword(e.target.value)}
           className="w-full rounded-lg border border-white/10 bg-[#0b0b0b] px-3 py-2 text-[#efefef] outline-none focus:border-[#338ced] mb-3"
@@ -51,7 +51,7 @@ function LoginForm() {
           disabled={loading}
           className="w-full rounded-lg bg-[#338ced] py-2 font-medium text-white disabled:opacity-50"
         >
-          {loading ? "Entrando…" : "Entrar"}
+          {loading ? "Signing in…" : "Sign in"}
         </button>
       </form>
     </div>

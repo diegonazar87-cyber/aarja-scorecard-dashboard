@@ -5,7 +5,7 @@ export async function POST(req: NextRequest) {
   const { password } = await req.json();
 
   if (typeof password !== "string" || !isValidPassword(password)) {
-    return NextResponse.json({ error: "Contraseña incorrecta" }, { status: 401 });
+    return NextResponse.json({ error: "Incorrect password" }, { status: 401 });
   }
 
   const res = NextResponse.json({ ok: true });

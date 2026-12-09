@@ -3,7 +3,7 @@ import "./globals.css";
 
 export const metadata: Metadata = {
   title: "Aarja Scorecard",
-  description: "Dashboard interno de métricas Aarja Health",
+  description: "Aarja Health internal metrics dashboard",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
