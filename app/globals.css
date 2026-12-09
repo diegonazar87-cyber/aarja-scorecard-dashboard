@@ -1,26 +1,33 @@
 @import "tailwindcss";
 
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
+  --surface-1: #191919;
+  --surface-2: #0b0b0b;
+  --page-plane: #0b0b0b;
+  --text-primary: #efefef;
+  --text-secondary: #9c9c9c;
+  --gridline: #303030;
+  --baseline: #474747;
+  --border: rgba(255, 255, 255, 0.1);
+
+  --series-1: #338ced; /* blue   */
+  --series-2: #e76624; /* orange */
+  --series-3: #00a888; /* aqua   */
+  --series-4: #d28e05; /* yellow */
+  --series-5: #e24d8b; /* magenta*/
+  --series-6: #0aac23; /* green  */
+  --series-7: #9887ef; /* violet */
+  --series-8: #eb6263; /* red    */
+
+  --status-good: #0aac23;
+  --status-warning: #fbb315;
+  --status-serious: #f18a59;
+  --status-critical: #dc3c3d;
 }
 
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
-}
-
+html,
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--page-plane);
+  color: var(--text-primary);
+  font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
 }
