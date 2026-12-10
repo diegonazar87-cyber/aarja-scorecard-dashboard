@@ -46,6 +46,15 @@ export type FeedRow = {
   s_end: number | null;
 };
 
+export type WeeklyRow = {
+  week: string;
+  dtc_no: number | null;
+  dtc_se: number | null;
+  sub_rev: number | null;
+  newc_shop: number | null;
+  paid: number | null;
+};
+
 export type CohortRow = {
   cohort_month: string;
   first_time_customers: number | null;
@@ -100,5 +109,20 @@ export async function getCohorts(): Promise<CohortRow[]> {
         ORDER BY cohort_month ASC`,
     });
     return rows as CohortRow[];
+  });
+}
+
+export async function getWeekly(): Promise<WeeklyRow[]> {
+  if (USE_MOCK) return readFixture<WeeklyRow[]>("weekly");
+  return cached("weekly", async () => {
+    const bq = getClient();
+    const [rows] = await bq.query({
+      query: `SELECT
+          FORMAT_DATE('%Y-%m-%d', week) AS week,
+          dtc_no, dtc_se, sub_rev, newc_shop, paid
+        FROM \`aarja-health-shops.scorecard.feed_weekly\`
+        ORDER BY week ASC`,
+    });
+    return rows as WeeklyRow[];
   });
 }
