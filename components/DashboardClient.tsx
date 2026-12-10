@@ -102,6 +102,23 @@ export default function DashboardClient() {
     [feed]
   );
 
+  const cacLtvData = useMemo(() => {
+    if (!feed || !cohorts) return [];
+    const cohortByMonth = new Map(cohorts.map((c) => [c.cohort_month, c]));
+    return feed
+      .map((r) => {
+        const cac =
+          r.paid !== null && r.newc_shop ? r.paid / r.newc_shop : null;
+        const c = cohortByMonth.get(r.month);
+        const ltv =
+          c && c.rev_m0_5 !== null && c.first_time_customers
+            ? c.rev_m0_5 / c.first_time_customers
+            : null;
+        return { month: fmtMonth(r.month), CAC: cac, LTV: ltv };
+      })
+      .filter((d) => d.CAC !== null || d.LTV !== null);
+  }, [feed, cohorts]);
+
   const flowData = useMemo(
     () =>
       (feed ?? [])
@@ -393,6 +410,25 @@ export default function DashboardClient() {
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+        <ChartCard title="CAC vs LTV" subtitle="CAC (ad spend / new customer) vs LTV (revenue thru month 5 / new customer), NOK">
+          <ResponsiveContainer width="100%" height={260}>
+            <LineChart data={cacLtvData}>
+              <CartesianGrid vertical={false} stroke="var(--gridline)" />
+              <XAxis dataKey="month" tick={axisStyle} axisLine={{ stroke: "var(--baseline)" }} tickLine={false} />
+              <YAxis
+                tick={axisStyle}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(v) => fmtCompactNOK(v)}
+                width={70}
+              />
+              <Tooltip content={<ChartTooltip />} />
+              <Line type="monotone" dataKey="CAC" stroke="var(--status-critical)" strokeWidth={2} dot={false} connectNulls />
+              <Line type="monotone" dataKey="LTV" stroke="var(--status-good)" strokeWidth={2} dot={false} connectNulls />
+            </LineChart>
+          </ResponsiveContainer>
+        </ChartCard>
+
         <ChartCard title="New Customers" subtitle="New Shopify customers per month">
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={newCustomersData}>
