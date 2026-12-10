@@ -91,6 +91,17 @@ export default function DashboardClient() {
     [feed]
   );
 
+  const newCustomersData = useMemo(
+    () =>
+      (feed ?? [])
+        .filter((r) => r.newc_shop !== null)
+        .map((r) => ({
+          month: fmtMonth(r.month),
+          "New customers": r.newc_shop ?? 0,
+        })),
+    [feed]
+  );
+
   const flowData = useMemo(
     () =>
       (feed ?? [])
@@ -377,6 +388,20 @@ export default function DashboardClient() {
               <Line type="monotone" dataKey="Revenue thru M5" stroke="var(--series-2)" strokeWidth={2} dot={false} connectNulls />
               <Line type="monotone" dataKey="Revenue thru M11" stroke="var(--series-3)" strokeWidth={2} dot={false} connectNulls />
             </LineChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </div>
+
+      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+        <ChartCard title="New Customers" subtitle="New Shopify customers per month">
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={newCustomersData}>
+              <CartesianGrid vertical={false} stroke="var(--gridline)" />
+              <XAxis dataKey="month" tick={axisStyle} axisLine={{ stroke: "var(--baseline)" }} tickLine={false} />
+              <YAxis tick={axisStyle} axisLine={false} tickLine={false} width={50} />
+              <Tooltip content={<ChartTooltip />} />
+              <Bar dataKey="New customers" fill="var(--series-2)" radius={[4, 4, 0, 0]} />
+            </BarChart>
           </ResponsiveContainer>
         </ChartCard>
       </div>
