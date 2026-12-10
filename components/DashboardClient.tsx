@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useEffect, useMemo, useState } from "react";
 import {
   AreaChart,
@@ -220,13 +221,21 @@ export default function DashboardClient() {
 
   return (
     <div className="min-h-screen bg-[var(--page-plane)] p-6 md:p-10">
-      <header className="mb-8">
-        <h1 className="text-xl font-semibold text-[var(--text-primary)]">
-          Aarja Health — Scorecard
-        </h1>
-        <p className="text-sm text-[var(--text-secondary)] mt-1">
-          Live data from BigQuery (scorecard.feed / scorecard.cohorts)
-        </p>
+      <header className="mb-8 flex items-start justify-between gap-4">
+        <div>
+          <h1 className="text-xl font-semibold text-[var(--text-primary)]">
+            Aarja Health — Scorecard
+          </h1>
+          <p className="text-sm text-[var(--text-secondary)] mt-1">
+            Live data from BigQuery (scorecard.feed / scorecard.cohorts)
+          </p>
+        </div>
+        <Link
+          href="/weekly"
+          className="text-sm text-[var(--text-secondary)] hover:text-[var(--text-primary)] underline underline-offset-2 whitespace-nowrap"
+        >
+          Weekly view →
+        </Link>
       </header>
 
       {kpis && (
