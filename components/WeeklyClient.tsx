@@ -170,7 +170,7 @@ export default function WeeklyClient() {
         </>
       )}
 
-      <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
+      <div className="grid grid-cols-1 mb-5">
         <ChartCard title="Store Revenue by Country" subtitle="DTC Norway vs Sweden, NOK/week">
           <ResponsiveContainer width="100%" height={260}>
             <AreaChart data={revenueData}>
@@ -205,22 +205,10 @@ export default function WeeklyClient() {
             </AreaChart>
           </ResponsiveContainer>
         </ChartCard>
-
-        <ChartCard title="New Customers" subtitle="New Shopify customers per week">
-          <ResponsiveContainer width="100%" height={260}>
-            <BarChart data={newCustomersData}>
-              <CartesianGrid vertical={false} stroke="var(--gridline)" />
-              <XAxis dataKey="week" tick={axisStyle} axisLine={{ stroke: "var(--baseline)" }} tickLine={false} />
-              <YAxis tick={axisStyle} axisLine={false} tickLine={false} width={50} />
-              <Tooltip content={<ChartTooltip />} />
-              <Bar dataKey="New customers" fill="var(--series-2)" radius={[4, 4, 0, 0]} />
-            </BarChart>
-          </ResponsiveContainer>
-        </ChartCard>
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-5 mb-5">
-        <ChartCard title="Ad Spend" subtitle="Meta + Google Ads, NOK/week">
+        <ChartCard title="Ad Spend" subtitle="Meta + Google Ads, NOK/week — compare against New Customers alongside it">
           <ResponsiveContainer width="100%" height={260}>
             <BarChart data={adSpendCacData}>
               <CartesianGrid vertical={false} stroke="var(--gridline)" />
@@ -238,7 +226,21 @@ export default function WeeklyClient() {
           </ResponsiveContainer>
         </ChartCard>
 
-        <ChartCard title="CAC" subtitle="Cost to acquire a new customer, NOK/week">
+        <ChartCard title="New Customers" subtitle="New Shopify customers per week — same weeks as Ad Spend, for side-by-side comparison">
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={newCustomersData}>
+              <CartesianGrid vertical={false} stroke="var(--gridline)" />
+              <XAxis dataKey="week" tick={axisStyle} axisLine={{ stroke: "var(--baseline)" }} tickLine={false} />
+              <YAxis tick={axisStyle} axisLine={false} tickLine={false} width={50} />
+              <Tooltip content={<ChartTooltip />} />
+              <Bar dataKey="New customers" fill="var(--series-2)" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </div>
+
+      <div className="grid grid-cols-1 mb-5">
+        <ChartCard title="CAC" subtitle="Cost to acquire a new customer (Ad spend / New customers), NOK/week">
           <ResponsiveContainer width="100%" height={260}>
             <LineChart data={adSpendCacData}>
               <CartesianGrid vertical={false} stroke="var(--gridline)" />
