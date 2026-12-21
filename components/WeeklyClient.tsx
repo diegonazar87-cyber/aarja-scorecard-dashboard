@@ -115,6 +115,8 @@ export default function WeeklyClient() {
       newCustomers: last.newc_shop,
       returningCustomers: last.returning_shop,
       orders: last.orders,
+      aov: last.aov,
+      discountPct: last.discount_pct,
       adSpend: last.paid,
       cac,
     };
@@ -191,6 +193,11 @@ export default function WeeklyClient() {
                   ? kpis.returningCustomers.toLocaleString("en-GB")
                   : "—"
               }
+            />
+            <StatTile label="AOV" value={kpis.aov !== null ? fmtNOK(kpis.aov) : "—"} />
+            <StatTile
+              label="Discount Rate"
+              value={kpis.discountPct !== null ? `${kpis.discountPct}%` : "—"}
             />
           </div>
         </>

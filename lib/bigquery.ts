@@ -54,6 +54,8 @@ export type WeeklyRow = {
   newc_shop: number | null;
   returning_shop: number | null;
   orders: number | null;
+  aov: number | null;
+  discount_pct: number | null;
   paid: number | null;
   meta_paid: number | null;
   google_paid: number | null;
@@ -123,7 +125,7 @@ export async function getWeekly(): Promise<WeeklyRow[]> {
     const [rows] = await bq.query({
       query: `SELECT
           FORMAT_DATE('%Y-%m-%d', week) AS week,
-          dtc_no, dtc_se, sub_rev, newc_shop, returning_shop, orders, paid, meta_paid, google_paid
+          dtc_no, dtc_se, sub_rev, newc_shop, returning_shop, orders, aov, discount_pct, paid, meta_paid, google_paid
         FROM \`aarja-health-shops.scorecard.feed_weekly\`
         ORDER BY week ASC`,
     });
