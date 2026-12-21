@@ -101,6 +101,8 @@ export default function WeeklyClient() {
       totalRev,
       revDelta,
       newCustomers: last.newc_shop,
+      returningCustomers: last.returning_shop,
+      orders: last.orders,
       adSpend: last.paid,
       cac,
     };
@@ -166,6 +168,18 @@ export default function WeeklyClient() {
               value={kpis.adSpend !== null ? fmtCompactNOK(kpis.adSpend) : "—"}
             />
             <StatTile label="CAC" value={kpis.cac !== null ? fmtNOK(kpis.cac) : "—"} />
+            <StatTile
+              label="Orders"
+              value={kpis.orders !== null ? kpis.orders.toLocaleString("en-GB") : "—"}
+            />
+            <StatTile
+              label="Returning Customers"
+              value={
+                kpis.returningCustomers !== null
+                  ? kpis.returningCustomers.toLocaleString("en-GB")
+                  : "—"
+              }
+            />
           </div>
         </>
       )}
