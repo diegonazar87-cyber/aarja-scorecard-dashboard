@@ -87,6 +87,18 @@ export default function WeeklyClient() {
     [closedWeeks]
   );
 
+  const adSpendByChannelData = useMemo(
+    () =>
+      closedWeeks
+        .filter((r) => r.meta_paid !== null || r.google_paid !== null)
+        .map((r) => ({
+          week: fmtWeek(r.week),
+          Meta: r.meta_paid ?? 0,
+          Google: r.google_paid ?? 0,
+        })),
+    [closedWeeks]
+  );
+
   const kpis = useMemo(() => {
     if (closedWeeks.length === 0) return null;
     const last = closedWeeks[closedWeeks.length - 1];
@@ -249,6 +261,27 @@ export default function WeeklyClient() {
               <Tooltip content={<ChartTooltip />} />
               <Bar dataKey="New customers" fill="var(--series-2)" radius={[4, 4, 0, 0]} />
             </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </div>
+
+      <div className="grid grid-cols-1 mb-5">
+        <ChartCard title="Ad Spend by Channel" subtitle="Meta vs Google Ads, NOK/week">
+          <ResponsiveContainer width="100%" height={260}>
+            <LineChart data={adSpendByChannelData}>
+              <CartesianGrid vertical={false} stroke="var(--gridline)" />
+              <XAxis dataKey="week" tick={axisStyle} axisLine={{ stroke: "var(--baseline)" }} tickLine={false} />
+              <YAxis
+                tick={axisStyle}
+                axisLine={false}
+                tickLine={false}
+                tickFormatter={(v) => fmtCompactNOK(v)}
+                width={70}
+              />
+              <Tooltip content={<ChartTooltip />} />
+              <Line type="monotone" dataKey="Meta" stroke="var(--series-1)" strokeWidth={2} dot={false} connectNulls />
+              <Line type="monotone" dataKey="Google" stroke="var(--series-3)" strokeWidth={2} dot={false} connectNulls />
+            </LineChart>
           </ResponsiveContainer>
         </ChartCard>
       </div>
