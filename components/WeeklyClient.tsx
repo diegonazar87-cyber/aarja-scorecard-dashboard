@@ -385,6 +385,39 @@ export default function WeeklyClient() {
       </div>
 
       <div className="grid grid-cols-1 mb-5">
+        <ChartCard title="Weekly Notes" subtitle={weekly ? `Week of ${fmtWeek(weekly[weekly.length - 1].week)} — review` : undefined}>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6 text-sm">
+            <div>
+              <p className="text-xs font-medium text-[var(--status-positive)] mb-2 uppercase tracking-wide">
+                What worked
+              </p>
+              <ul className="list-disc pl-4 space-y-1.5 text-[var(--text-primary)]">
+                <li>Revenue +7.2% WoW despite -11% orders and -24% new customers — driven by AOV rising 531 → 638 NOK (+20%).</li>
+                <li>CAC improved slightly (545 vs 587 NOK) even with ad spend cut 29% — efficient acquisition, not volume.</li>
+                <li>Meta Retargeting (25.7x ROAS) and Google Branded Search (26.8x) remain the top-performing campaigns; Retargeting has room to scale (only €355 spent).</li>
+                <li>Discount rate stayed healthy (5.5%, up slightly from 4.4%).</li>
+              </ul>
+            </div>
+            <div>
+              <p className="text-xs font-medium text-[var(--status-critical)] mb-2 uppercase tracking-wide">
+                What didn&apos;t work
+              </p>
+              <ul className="list-disc pl-4 space-y-1.5 text-[var(--text-primary)]">
+                <li>New customers dropped sharply (46 → 35, -24%) and orders fell too (-11%) — this week&apos;s growth came entirely from basket size, not more buyers.</li>
+                <li>Returning customers also dipped (527 → 491, -7%) — worth watching beyond acquisition.</li>
+                <li>Google Shopping &quot;Best Sellers&quot;: €295 spent, 0 conversions — wasted spend.</li>
+                <li>Google Performance Max: 0.96x ROAS on 1,952 clicks — essentially breakeven for the volume.</li>
+                <li>Meta &quot;All Products CBO&quot;: no spend — effectively inactive.</li>
+              </ul>
+            </div>
+          </div>
+          <p className="text-xs text-[var(--text-secondary)] mt-4 pt-3 border-t border-[var(--gridline)]">
+            Note: the CAC improvement coincides with a 29% spend cut — worth confirming it holds once spend returns to normal levels.
+          </p>
+        </ChartCard>
+      </div>
+
+      <div className="grid grid-cols-1 mb-5">
         <ChartCard title="CAC" subtitle="Cost to acquire a new customer (Ad spend / New customers), NOK/week">
           <ResponsiveContainer width="100%" height={260}>
             <LineChart data={adSpendCacData}>
