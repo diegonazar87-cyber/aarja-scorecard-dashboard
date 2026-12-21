@@ -18,7 +18,7 @@ import {
 import StatTile from "./StatTile";
 import ChartCard from "./ChartCard";
 import { ChartTooltip } from "./ChartTooltip";
-import type { WeeklyRow } from "@/lib/bigquery";
+import type { WeeklyRow, CampaignRow } from "@/lib/bigquery";
 
 function fmtWeek(iso: string) {
   const d = new Date(iso);
@@ -38,6 +38,7 @@ function fmtCompactNOK(n: number) {
 export default function WeeklyClient() {
   const [weekly, setWeekly] = useState<WeeklyRow[] | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [campaigns, setCampaigns] = useState<CampaignRow[] | null>(null);
 
   useEffect(() => {
     fetch("/api/weekly")
@@ -47,6 +48,11 @@ export default function WeeklyClient() {
       })
       .then(setWeekly)
       .catch((e) => setError(e.message));
+
+    fetch("/api/campaigns")
+      .then((r) => (r.ok ? r.json() : []))
+      .then(setCampaigns)
+      .catch(() => setCampaigns([]));
   }, []);
 
   // Drop the current, still-open week from the trend data — it's a partial
@@ -74,6 +80,22 @@ export default function WeeklyClient() {
       })),
     [closedWeeks]
   );
+
+  const ordersData = useMemo(
+    () =>
+      closedWeeks.map((r) => ({
+        week: fmtWeek(r.week),
+        Orders: r.orders ?? 0,
+      })),
+    [closedWeeks]
+  );
+
+  const campaignsByPlatform = useMemo(() => {
+    if (!campaigns) return null;
+    const meta = campaigns.filter((c) => c.platform === "Meta");
+    const google = campaigns.filter((c) => c.platform === "Google");
+    return { meta, google };
+  }, [campaigns]);
 
   const adSpendCacData = useMemo(
     () =>
@@ -273,6 +295,20 @@ export default function WeeklyClient() {
       </div>
 
       <div className="grid grid-cols-1 mb-5">
+        <ChartCard title="Orders" subtitle="Total Shopify orders per week">
+          <ResponsiveContainer width="100%" height={260}>
+            <BarChart data={ordersData}>
+              <CartesianGrid vertical={false} stroke="var(--gridline)" />
+              <XAxis dataKey="week" tick={axisStyle} axisLine={{ stroke: "var(--baseline)" }} tickLine={false} />
+              <YAxis tick={axisStyle} axisLine={false} tickLine={false} width={50} />
+              <Tooltip content={<ChartTooltip />} />
+              <Bar dataKey="Orders" fill="var(--series-6)" radius={[4, 4, 0, 0]} />
+            </BarChart>
+          </ResponsiveContainer>
+        </ChartCard>
+      </div>
+
+      <div className="grid grid-cols-1 mb-5">
         <ChartCard title="Ad Spend by Channel" subtitle="Meta vs Google Ads, NOK/week">
           <ResponsiveContainer width="100%" height={260}>
             <LineChart data={adSpendByChannelData}>
@@ -290,6 +326,61 @@ export default function WeeklyClient() {
               <Line type="monotone" dataKey="Google" stroke="var(--series-3)" strokeWidth={2} dot={false} connectNulls />
             </LineChart>
           </ResponsiveContainer>
+        </ChartCard>
+      </div>
+
+      <div className="grid grid-cols-1 mb-5">
+        <ChartCard
+          title="Top Campaigns"
+          subtitle={
+            campaignsByPlatform?.meta.length
+              ? `Week of ${fmtWeek(campaigns![0].week)} — spend, purchase/conversion value and ROAS by campaign`
+              : "Spend, purchase/conversion value and ROAS by campaign for the latest week"
+          }
+        >
+          {!campaignsByPlatform ? (
+            <p className="text-sm text-[var(--text-secondary)] py-4">Loading…</p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              {(["meta", "google"] as const).map((key) => {
+                const rows = campaignsByPlatform[key];
+                if (rows.length === 0) return null;
+                return (
+                  <div key={key}>
+                    <p className="text-xs font-medium text-[var(--text-secondary)] mb-2 uppercase tracking-wide">
+                      {key === "meta" ? "Meta" : "Google"}
+                    </p>
+                    <table className="w-full text-sm">
+                      <thead>
+                        <tr className="text-left text-[var(--text-secondary)] border-b border-[var(--gridline)]">
+                          <th className="py-1.5 pr-2 font-normal">Campaign</th>
+                          <th className="py-1.5 pr-2 font-normal text-right">Spend</th>
+                          <th className="py-1.5 pr-2 font-normal text-right">Value</th>
+                          <th className="py-1.5 font-normal text-right">ROAS</th>
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {rows.map((r) => (
+                          <tr key={r.campaign} className="border-b border-[var(--gridline)] last:border-0">
+                            <td className="py-1.5 pr-2 text-[var(--text-primary)]">{r.campaign}</td>
+                            <td className="py-1.5 pr-2 text-right text-[var(--text-primary)]">
+                              {fmtCompactNOK(r.spend_nok ?? 0)}
+                            </td>
+                            <td className="py-1.5 pr-2 text-right text-[var(--text-primary)]">
+                              {fmtCompactNOK(r.conv_value_nok ?? 0)}
+                            </td>
+                            <td className="py-1.5 text-right text-[var(--text-primary)]">
+                              {r.roas !== null ? `${r.roas.toFixed(1)}x` : "—"}
+                            </td>
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                );
+              })}
+            </div>
+          )}
         </ChartCard>
       </div>
 

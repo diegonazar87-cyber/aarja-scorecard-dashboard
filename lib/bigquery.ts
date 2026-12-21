@@ -61,6 +61,15 @@ export type WeeklyRow = {
   google_paid: number | null;
 };
 
+export type CampaignRow = {
+  week: string;
+  platform: string;
+  campaign: string;
+  spend_nok: number | null;
+  conv_value_nok: number | null;
+  roas: number | null;
+};
+
 export type CohortRow = {
   cohort_month: string;
   first_time_customers: number | null;
@@ -115,6 +124,22 @@ export async function getCohorts(): Promise<CohortRow[]> {
         ORDER BY cohort_month ASC`,
     });
     return rows as CohortRow[];
+  });
+}
+
+export async function getCampaignsLatestWeek(): Promise<CampaignRow[]> {
+  if (USE_MOCK) return readFixture<CampaignRow[]>("campaigns");
+  return cached("campaigns", async () => {
+    const bq = getClient();
+    const [rows] = await bq.query({
+      query: `SELECT
+          FORMAT_DATE('%Y-%m-%d', week) AS week,
+          platform, campaign, spend_nok, conv_value_nok, roas
+        FROM \`aarja-health-shops.scorecard.campaign_weekly\`
+        WHERE week = (SELECT MAX(week) FROM \`aarja-health-shops.scorecard.campaign_weekly\`)
+        ORDER BY spend_nok DESC`,
+    });
+    return rows as CampaignRow[];
   });
 }
 
